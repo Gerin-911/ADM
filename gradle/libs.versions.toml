@@ -10,7 +10,7 @@ lifecycle = "2.11.1"
 navigationCompose = "2.10.2"
 coroutines = "1.11.0"
 okhttp = "5.5.1"
-kotlinxSerializationJson = "1.13.0"
+kotlinxSerializationJson = "1.11.0"
 room = "2.8.5"
 sqlite = "2.7.1"
 sqlcipher = "4.20.0"
@@ -61,7 +61,7 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 
 # Network & Serialization
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
-okhttp-logging-interceptor = { group = "com.squareup.okhttp3", name = "logging-interceptor", version.ref = "okhttp" }
+okhttp-tls = { group = "com.squareup.okhttp3", name = "okhttp-tls", version.ref = "okhttp" }
 okhttp-mockwebserver = { group = "com.squareup.okhttp3", name = "mockwebserver", version.ref = "okhttp" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 
