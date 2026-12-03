@@ -25,7 +25,8 @@ class RealWebSocketClient(
     private val random: Random = Random.Default,
     private val initialDelayMs: Long = 1_000L,
     private val maxDelayMs: Long = 30_000L,
-    private val stableThresholdMs: Long = 10_000L
+    private val stableThresholdMs: Long = 10_000L,
+    private val tokenProvider: (suspend () -> String?)? = null
 ) : WebSocketClient {
 
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
@@ -56,19 +57,43 @@ class RealWebSocketClient(
         currentUrl = url
         reconnectAttempt = 0
         connectedAtMs = 0L
+        reconnectJob?.cancel()
         internalConnect(url)
     }
 
-    private fun internalConnect(url: String) {
+    private suspend fun internalConnect(url: String) {
         if (manualDisconnect) return
-        reconnectJob?.cancel()
 
         if (reconnectAttempt == 0) {
             _state.value = WsState.Connecting
         }
 
         val okHttpUrl = url.replace("wss://", "https://")
-        val request = Request.Builder().url(okHttpUrl).build()
+        val requestBuilder = Request.Builder().url(okHttpUrl)
+
+        if (tokenProvider != null) {
+            val token = try {
+                tokenProvider.invoke()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                handleClosure(1006, e.message ?: "Token provider error")
+                return
+            }
+
+            if (manualDisconnect) return
+
+            if (token == null) {
+                handleAuthFailure("Token unavailable")
+                return
+            }
+
+            requestBuilder.header("Authorization", "Bearer $token")
+        }
+
+        if (manualDisconnect) return
+
+        val request = requestBuilder.build()
 
         val wsClient = okHttpClient.newBuilder()
             .pingInterval(15, java.util.concurrent.TimeUnit.SECONDS)

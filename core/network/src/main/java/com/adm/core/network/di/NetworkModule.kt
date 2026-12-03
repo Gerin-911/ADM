@@ -78,9 +78,14 @@ object NetworkModule {
     @Singleton
     fun provideWebSocketClient(
         @RawClient rawClient: OkHttpClient,
+        tokenStore: TokenStore,
         config: NetworkConfig
     ): WebSocketClient {
-        return RealWebSocketClient(rawClient, maxPayloadSize = config.maxPayloadSize)
+        return RealWebSocketClient(
+            okHttpClient = rawClient,
+            maxPayloadSize = config.maxPayloadSize,
+            tokenProvider = { tokenStore.getAccessToken() }
+        )
     }
 
     @Provides

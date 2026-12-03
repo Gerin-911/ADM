@@ -283,6 +283,77 @@ MUTATIONS = [
             (83, "sessionEvents.emitSessionExpired()", "")
         ],
         "expected": {"testSessionExpired_whenRefreshThrowsIoException"}
+    },
+    {
+        "id": "tok1",
+        "edits": [
+            ('requestBuilder.header("Authorization", "Bearer $token")', "")
+        ],
+        "expected": {"testToken_headerSentOnUpgrade", "testToken_reconnectCallsProviderAgain"}
+    },
+    {
+        "id": "tok2",
+        "edits": [
+            ('handleAuthFailure("Token unavailable")', "Unit")
+        ],
+        "expected": {"testToken_providerReturnsNull_noSocketOpened"}
+    },
+    {
+        "id": "tok3",
+        "edits": [
+            ("""            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            }""", "")
+        ],
+        "expected": {"testToken_cancelWhileProviderWaiting_noReconnect"}
+    },
+    {
+        "id": "tok4",
+        "edits": [
+            ("""            }
+
+            if (manualDisconnect) return
+
+            if (token == null) {""", """            }
+
+            if (token == null) {"""),
+            ("""            requestBuilder.header("Authorization", "Bearer $token")
+        }
+
+        if (manualDisconnect) return
+
+        val request = requestBuilder.build()""", """            requestBuilder.header("Authorization", "Bearer $token")
+        }
+
+        val request = requestBuilder.build()""")
+        ],
+        "expected": {"testToken_disconnectWhileProviderWaiting_noSocketOpened"}
+    },
+    {
+        "id": "tok5",
+        "edits": [
+            ("private var reconnectAttempt = 0", "private var reconnectAttempt = 0\n    private var cachedToken: String? = null"),
+            ("""        if (tokenProvider != null) {
+            val token = try {
+                tokenProvider.invoke()
+            }""", """        if (tokenProvider != null) {
+            val token = cachedToken ?: try {
+                tokenProvider.invoke().also { cachedToken = it }
+            }""")
+        ],
+        "expected": {"testToken_reconnectCallsProviderAgain"}
+    },
+    {
+        "id": "tok6",
+        "edits": [
+            ("""        reconnectAttempt = 0
+        connectedAtMs = 0L
+        reconnectJob?.cancel()
+        internalConnect(url)""", """        reconnectAttempt = 0
+        connectedAtMs = 0L
+        internalConnect(url)""")
+        ],
+        "expected": set()
     }
 ]
 
@@ -505,17 +576,35 @@ def cmd_mutate(args):
             bad_edit_reason = ""
 
             with open(orig_file, "r", encoding="utf-8") as f:
-                lines = f.readlines()
+                file_text = f.read()
 
-            for line_no, old_str, new_str in m["edits"]:
-                if line_no < 1 or line_no > len(lines):
+            for edit in m["edits"]:
+                if len(edit) == 3:
+                    line_no, old_str, new_str = edit
+                    lines_list = file_text.splitlines(keepends=True)
+                    if line_no < 1 or line_no > len(lines_list):
+                        edit_failed = True
+                        bad_edit_reason = f"Line {line_no} out of bounds"
+                        break
+                    target_slice = lines_list[line_no - 1]
+                    if target_slice.count(old_str) != 1 and file_text.count(old_str) != 1:
+                        edit_failed = True
+                        bad_edit_reason = f"Line {line_no} does not contain '{old_str}' one time"
+                        break
+                elif len(edit) == 2:
+                    old_str, new_str = edit
+                    count = file_text.count(old_str)
+                    if count == 0:
+                        edit_failed = True
+                        bad_edit_reason = f"Original expression not found: '{old_str}'"
+                        break
+                    elif count > 1:
+                        edit_failed = True
+                        bad_edit_reason = f"Original expression is ambiguous or not unique (occurs {count} times): '{old_str}'"
+                        break
+                else:
                     edit_failed = True
-                    bad_edit_reason = f"Line {line_no} out of bounds"
-                    break
-                current_line = lines[line_no - 1]
-                if current_line.count(old_str) != 1:
-                    edit_failed = True
-                    bad_edit_reason = f"Line {line_no} does not contain '{old_str}' one time. Actual line: {current_line.strip()}"
+                    bad_edit_reason = f"Invalid edit format: {edit}"
                     break
 
             if edit_failed:
@@ -527,11 +616,15 @@ def cmd_mutate(args):
             try:
                 shutil.copy(orig_file, target_file)
 
-                for line_no, old_str, new_str in m["edits"]:
-                    lines[line_no - 1] = lines[line_no - 1].replace(old_str, new_str)
+                for edit in m["edits"]:
+                    if len(edit) == 3:
+                        _, old_str, new_str = edit
+                    else:
+                        old_str, new_str = edit
+                    file_text = file_text.replace(old_str, new_str, 1)
 
                 with open(target_file, "w", encoding="utf-8", newline="") as f:
-                    f.writelines(lines)
+                    f.write(file_text)
 
                 with open(orig_file, "rb") as f:
                     orig_bytes = normalize_crlf(f.read())
@@ -562,7 +655,7 @@ def cmd_mutate(args):
 
                 gradle_log = mut_dir / "gradle.log"
                 test_cmd = [str(GRADLEW), ":core:network:cleanTestDebugUnitTest", ":core:network:testDebugUnitTest"]
-                for cls in CLASSES.keys():
+                for cls in list(CLASSES.keys()) + ["WsTokenTest"]:
                     test_cmd.append(f"--tests=com.adm.core.network.{cls}")
                 test_cmd.append("--tests=com.adm.core.network.upload.*")
                 test_cmd.append("--tests=com.adm.core.network.rest.*")
@@ -812,8 +905,10 @@ def cmd_selftest(args):
     with open(test_prod, "r", encoding="utf-8") as f:
         lines = f.readlines()
 
-    if len(lines) >= 82:
-        lines[81] = lines[81].replace("manualDisconnect = true", "Unit")
+    for idx, line in enumerate(lines):
+        if "manualDisconnect = false" in line:
+            lines[idx] = line.replace("manualDisconnect = false", "Unit")
+            break
     with open(test_prod, "w", encoding="utf-8", newline="") as f:
         f.writelines(lines)
 
@@ -842,11 +937,11 @@ def cmd_selftest(args):
     bad_detected = False
     with open(PROD_FILE, "r", encoding="utf-8") as f:
         prod_lines = f.readlines()
-    if len(prod_lines) >= 82:
+    for line in prod_lines:
         wrong_old = "THIS_STRING_DOES_NOT_EXIST_XYZ"
-        cnt = prod_lines[81].count(wrong_old)
-        if cnt != 1:
+        if line.count(wrong_old) != 1:
             bad_detected = True
+            break
 
     if bad_detected:
         print("CHECK 3 (BAD_EDIT detection): PASS")
