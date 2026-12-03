@@ -23,6 +23,7 @@ CLASSES = {
     "WsReceiveTest": 5,
     "WsBackoffTest": 4,
     "WsSendTest": 4,
+    "WsTokenTest": 7,
 }
 
 MUTATIONS = [
@@ -655,7 +656,7 @@ def cmd_mutate(args):
 
                 gradle_log = mut_dir / "gradle.log"
                 test_cmd = [str(GRADLEW), ":core:network:cleanTestDebugUnitTest", ":core:network:testDebugUnitTest"]
-                for cls in list(CLASSES.keys()) + ["WsTokenTest"]:
+                for cls in CLASSES.keys():
                     test_cmd.append(f"--tests=com.adm.core.network.{cls}")
                 test_cmd.append("--tests=com.adm.core.network.upload.*")
                 test_cmd.append("--tests=com.adm.core.network.rest.*")
