@@ -303,7 +303,7 @@ MUTATIONS = [
         "edits": [
             ("""            } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            }""", "")
+            } catch (e: Throwable) {""", """            } catch (e: Throwable) {""")
         ],
         "expected": {"testToken_cancelWhileProviderWaiting_noReconnect"}
     },
@@ -679,7 +679,16 @@ def cmd_mutate(args):
                         failing_details.extend(f_details)
 
                 expected_set = set(m["expected"])
-                if failing_set == expected_set:
+                if proc.returncode != 0 and not failing_set:
+                    status = "BUILD_FAILED"
+                    print(f"Mutation {mid}: BUILD_FAILED (exit code {proc.returncode}, no test XML failures)")
+                    with open(gradle_log, "r", encoding="utf-8", errors="replace") as glf:
+                        lines_gl = glf.readlines()
+                        print("Last 20 lines of Gradle output:")
+                        for line in lines_gl[-20:]:
+                            print(line, end="")
+                    any_failure = True
+                elif failing_set == expected_set:
                     status = "KILLED_AS_EXPECTED"
                 elif failing_set:
                     status = "KILLED_UNEXPECTED"
@@ -996,6 +1005,25 @@ def cmd_selftest(args):
         print("CHECK 6 (restore compare detection): PASS")
     else:
         print("CHECK 6 (restore compare detection): FAIL")
+        failed = True
+
+    # CHECK 7 (Status classification)
+    def classify_mutation_status(exit_code, failing_set, expected_set):
+        if exit_code != 0 and not failing_set:
+            return "BUILD_FAILED"
+        elif failing_set == expected_set:
+            return "KILLED_AS_EXPECTED"
+        elif failing_set:
+            return "KILLED_UNEXPECTED"
+        else:
+            return "SURVIVED"
+
+    chk7_build_failed = (classify_mutation_status(1, set(), {"testFoo"}) == "BUILD_FAILED")
+    chk7_survived = (classify_mutation_status(0, set(), {"testFoo"}) == "SURVIVED")
+    if chk7_build_failed and chk7_survived:
+        print("CHECK 7 (status classification): PASS")
+    else:
+        print("CHECK 7 (status classification): FAIL")
         failed = True
 
     if failed:
