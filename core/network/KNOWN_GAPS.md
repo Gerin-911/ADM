@@ -1,0 +1,24 @@
+# Known Gaps and Notes
+
+- k5: SURVIVED. Equivalence NOT PROVEN. Do not state it was checked.
+- tok6: SURVIVED (removing reconnectJob?.cancel() from connect() fails no test). Equivalence NOT PROVEN.
+- t4: KILLED; failing: ["testPacket_invalidBase64Handled", "testPacket_payloadTooLarge", "testSend_beforeConnect_returnsNotConnected"]; expected: ["testPacket_invalidBase64Handled", "testPacket_payloadTooLarge", "testReconnect_upgradeRejectedHttp500_reconnectsWithBackoff", "testSend_beforeConnect_returnsNotConnected"].
+- tok1: KILLED by testToken_reconnectCallsProviderAgain, testToken_headerSentOnUpgrade, testToken_providerThrows_entersBackoff (all three expected).
+- n1b (remove manualDisconnect = true in disconnect() only): killed only by testToken_disconnectWhileProviderWaiting_noSocketOpened; WsDisconnectTest.testDisconnect_afterConnected_noReconnectEvenPastMaxBackoff stays green (3 runs). That test is protected by webSocket = null, not by the manualDisconnect flag. Cause inferred from results, NOT confirmed by reading the listener.
+- n2b (remove reconnectJob?.cancel() in disconnect() only): SURVIVED in 7 of 8 runs (WsDisconnectDuringReconnectTest stays green); once KILLED_UNEXPECTED by testReconnect_upgradeRejectedHttp500_reconnectsWithBackoff (timeout waiting for Reconnecting, state was Connected) in a full-suite run. That test passed 15/15 alone, unmutated. Cause NOT PROVEN (possibly flaky in full-suite runs). Equivalence NOT PROVEN.
+- tok4a / tok4b: each guard `if (manualDisconnect) return` inside internalConnect (after the provider block, and before building the request) SURVIVES when removed alone; removing both is KILLED by testToken_disconnectWhileProviderWaiting_noSocketOpened. The guards cover each other; manualDisconnect is not @Volatile.
+- tok5 KILLED by testToken_reconnectCallsProviderAgain (header token is fetched on every connect, no cache).
+- Weak failure messages: r3 (NoSuchElementException), t4 (NullPointerException).
+- testRace401_singleFlightRefreshCountEqualsOne failed once under tok3; cause NOT PROVEN.
+- WsTokenTest tests a, b, e took about 5 s each in one run (equal to the awaitStates timeout); cause NOT PROVEN; 30/30 green in the 2x15 loop.
+- Production changes for the token feature once disappeared from disk; recovered and committed in fd92651; root cause NOT PROVEN.
+- A RESTORED_OK was once reported while src/main differed from the snapshot; root cause NOT PROVEN.
+- Not proven (code reading only): Uploader execute() does not observe cancellation after writeTo completes; Downloader onResponse does not close the response if the continuation is already cancelled.
+- Test weaknesses: testPacket_missingFieldsThrows has a loose assert; testSessionExpired_whenRefreshThrowsIoException relies on a closed server port.
+- Not tested: the catch branch in RealWebSocketClient.send; min(attempt, 30) overflow guard in calculateDelay.
+- Token provider path: handleAuthFailure() called from inside reconnectJob cancels its own job (harmless, no test); provider-throws path creates a new reconnectJob from inside the old one (no dedicated test).
+- QueueFull comes with OkHttp closing the connection (WsSendTest test 4); production does not cap packet size before send (owner decides).
+- WebSocket auth: header "Authorization: Bearer" is sent when tokenProvider is configured; server side not built yet; on token expiry the server closes with 4001..4003 and the client stops reconnecting (the higher layer must refresh and reconnect).
+- R8 NOT tested for core:network; isRelease is not passed from any module yet.
+- Production notes: calculateDelay attempt 1 uses 2^1 and full jitter can give 0 ms; reconnectJob is not @Volatile; connect() called twice does not close the old socket; the 4001..4003 branch in handleClosure is dead code; reconnectJob?.cancel() in handleAuthFailure is redundant; race on webSocket = newWs not verified; one unexplained PASSED line appeared once in an early Gradle log; no further data. Refer to code by function name (calculateDelay, internalConnect, handleClosure, handleAuthFailure, connect), not line number.
+- Mutations p, j, o, q1..q6, n3a, n3b, n3c: NOT DONE (edit not on record).
