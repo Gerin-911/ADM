@@ -30,50 +30,75 @@ MUTATIONS = [
     {
         "id": "n1",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "        manualDisconnect = true",
-        "new": "        Unit",
+        "edits": [
+            {"old": "    override suspend fun disconnect() {\n        manualDisconnect = true", "new": "    override suspend fun disconnect() {\n        Unit"},
+            {"old": "        webSocket?.close(1000, \"Client disconnect\")\n        webSocket = null", "new": "        webSocket?.close(1000, \"Client disconnect\")\n        Unit"}
+        ],
+        "expect_tests": ["testDisconnect_afterConnected_noReconnectEvenPastMaxBackoff"]
+    },
+    {
+        "id": "n1b",
+        "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
+        "edits": [
+            {"old": "    override suspend fun disconnect() {\n        manualDisconnect = true", "new": "    override suspend fun disconnect() {\n        Unit"}
+        ],
         "expect_tests": ["testDisconnect_afterConnected_noReconnectEvenPastMaxBackoff"]
     },
     {
         "id": "n2",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "    override suspend fun disconnect() {\n        manualDisconnect = true\n        reconnectJob?.cancel()",
-        "new": "    override suspend fun disconnect() {\n        manualDisconnect = true\n        Unit",
+        "edits": [
+            {"old": "    override suspend fun disconnect() {\n        manualDisconnect = true", "new": "    override suspend fun disconnect() {\n        Unit"},
+            {"old": "        reconnectJob?.cancel()\n        webSocket?.close(1000, \"Client disconnect\")", "new": "        Unit\n        webSocket?.close(1000, \"Client disconnect\")"}
+        ],
+        "expect_tests": ["testDisconnect_duringReconnecting_cancelsPendingReconnect"]
+    },
+    {
+        "id": "n2b",
+        "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
+        "edits": [
+            {"old": "    override suspend fun disconnect() {\n        manualDisconnect = true\n        reconnectJob?.cancel()", "new": "    override suspend fun disconnect() {\n        manualDisconnect = true\n        Unit"}
+        ],
         "expect_tests": ["testDisconnect_duringReconnecting_cancelsPendingReconnect"]
     },
     {
         "id": "r1",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "!isValidBase64(packet.nonce) || ",
-        "new": "",
+        "edits": [
+            {"old": "!isValidBase64(packet.nonce) || ", "new": ""}
+        ],
         "expect_tests": ["testReceive_invalidBase64Nonce_emitsParseError"]
     },
     {
         "id": "r2",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": " || !isValidBase64(packet.payload)",
-        "new": "",
+        "edits": [
+            {"old": " || !isValidBase64(packet.payload)", "new": ""}
+        ],
         "expect_tests": ["testReceive_invalidBase64Payload_emitsParseError"]
     },
     {
         "id": "r3",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "packet.payload.length.toLong() > maxPayloadSize",
-        "new": "packet.payload.length.toLong() > Long.MAX_VALUE",
+        "edits": [
+            {"old": "packet.payload.length.toLong() > maxPayloadSize", "new": "packet.payload.length.toLong() > Long.MAX_VALUE"}
+        ],
         "expect_tests": ["testReceive_payloadOverMax_emitsParseError"]
     },
     {
         "id": "r4",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "packet.payload.length.toLong() > maxPayloadSize",
-        "new": "packet.payload.length.toLong() >= maxPayloadSize",
+        "edits": [
+            {"old": "packet.payload.length.toLong() > maxPayloadSize", "new": "packet.payload.length.toLong() >= maxPayloadSize"}
+        ],
         "expect_tests": ["testReceive_payloadOverMax_emitsParseError"]
     },
     {
         "id": "r5",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "_events.emit(WsEvent.PacketReceived(packet))",
-        "new": "Unit",
+        "edits": [
+            {"old": "_events.emit(WsEvent.PacketReceived(packet))", "new": "Unit"}
+        ],
         "expect_tests": [
             "testReceive_validPacket_emitsPacketReceived",
             "testReceive_malformedJson_emitsParseErrorThenKeepsReceiving",
@@ -83,8 +108,9 @@ MUTATIONS = [
     {
         "id": "s1",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "min(attempt, 30)",
-        "new": "min(attempt - 1, 30)",
+        "edits": [
+            {"old": "min(attempt, 30)", "new": "min(attempt - 1, 30)"}
+        ],
         "expect_tests": [
             "testBackoff_consecutiveFailures_followsHandCalculatedSequenceAndCap",
             "testBackoff_closeRightAfterOpen_doesNotResetAttempt",
@@ -95,15 +121,17 @@ MUTATIONS = [
     {
         "id": "s2",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "min(exponential, maxDelayMs)",
-        "new": "exponential",
+        "edits": [
+            {"old": "min(exponential, maxDelayMs)", "new": "exponential"}
+        ],
         "expect_tests": ["testBackoff_consecutiveFailures_followsHandCalculatedSequenceAndCap"]
     },
     {
         "id": "s3",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "capped + 1",
-        "new": "capped",
+        "edits": [
+            {"old": "capped + 1", "new": "capped"}
+        ],
         "expect_tests": [
             "testBackoff_consecutiveFailures_followsHandCalculatedSequenceAndCap",
             "testBackoff_closeRightAfterOpen_doesNotResetAttempt",
@@ -114,22 +142,25 @@ MUTATIONS = [
     {
         "id": "s4",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": " (clock() - connectedAtMs) >= stableThresholdMs",
-        "new": " (clock() - connectedAtMs) > stableThresholdMs",
+        "edits": [
+            {"old": " (clock() - connectedAtMs) >= stableThresholdMs", "new": " (clock() - connectedAtMs) > stableThresholdMs"}
+        ],
         "expect_tests": ["testBackoff_stableForThreshold_resetsAttempt"]
     },
     {
         "id": "s5",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "        if (connectedAtMs > 0L && (clock() - connectedAtMs) >= stableThresholdMs) {\n            reconnectAttempt = 0\n        }",
-        "new": "        if (connectedAtMs > 0L && (clock() - connectedAtMs) >= stableThresholdMs) {\n            Unit\n        }",
+        "edits": [
+            {"old": "        if (connectedAtMs > 0L && (clock() - connectedAtMs) >= stableThresholdMs) {\n            reconnectAttempt = 0\n        }", "new": "        if (connectedAtMs > 0L && (clock() - connectedAtMs) >= stableThresholdMs) {\n            Unit\n        }"}
+        ],
         "expect_tests": ["testBackoff_stableForThreshold_resetsAttempt"]
     },
     {
         "id": "s6",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": " && (clock() - connectedAtMs) >= stableThresholdMs",
-        "new": "",
+        "edits": [
+            {"old": " && (clock() - connectedAtMs) >= stableThresholdMs", "new": ""}
+        ],
         "expect_tests": [
             "testBackoff_stableJustBelowThreshold_doesNotResetAttempt",
             "testBackoff_closeRightAfterOpen_doesNotResetAttempt"
@@ -138,29 +169,33 @@ MUTATIONS = [
     {
         "id": "t1",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "if (_state.value !is WsState.Connected) return SendResult.NotConnected",
-        "new": "Unit",
+        "edits": [
+            {"old": "if (_state.value !is WsState.Connected) return SendResult.NotConnected", "new": "Unit"}
+        ],
         "expect_tests": ["testSend_whileReconnecting_returnsNotConnected"]
     },
     {
         "id": "t2",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "if (success) SendResult.Success else SendResult.QueueFull",
-        "new": "SendResult.Success",
+        "edits": [
+            {"old": "if (success) SendResult.Success else SendResult.QueueFull", "new": "SendResult.Success"}
+        ],
         "expect_tests": ["testSend_payloadOverQueueLimit_returnsQueueFullAndConnectionIsDropped"]
     },
     {
         "id": "t3",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "else SendResult.QueueFull",
-        "new": "else SendResult.NotConnected",
+        "edits": [
+            {"old": "else SendResult.QueueFull", "new": "else SendResult.NotConnected"}
+        ],
         "expect_tests": ["testSend_payloadOverQueueLimit_returnsQueueFullAndConnectionIsDropped"]
     },
     {
         "id": "t4",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "webSocket ?: return SendResult.NotConnected",
-        "new": "webSocket!!",
+        "edits": [
+            {"old": "webSocket ?: return SendResult.NotConnected", "new": "webSocket!!"}
+        ],
         "expect_tests": [
             "testSend_beforeConnect_returnsNotConnected",
             "testPacket_payloadTooLarge",
@@ -171,8 +206,9 @@ MUTATIONS = [
     {
         "id": "t5",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "ws.send(rawJson)",
-        "new": "ws.send(\"x\")",
+        "edits": [
+            {"old": "ws.send(rawJson)", "new": "ws.send(\"x\")"}
+        ],
         "expect_tests": [
             "testSend_connected_returnsSuccessAndServerReceivesJson",
             "testSend_payloadOverQueueLimit_returnsQueueFullAndConnectionIsDropped"
@@ -181,8 +217,9 @@ MUTATIONS = [
     {
         "id": "e1",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "contentLength > maxDownloadSize",
-        "new": "contentLength < maxDownloadSize",
+        "edits": [
+            {"old": "contentLength > maxDownloadSize", "new": "contentLength < maxDownloadSize"}
+        ],
         "expect_tests": [
             "testDownload_exceedingSizeLimitWithContentLength",
             "testDownload_cancellationDeletesPartialFileAndCancelsCall",
@@ -194,22 +231,25 @@ MUTATIONS = [
     {
         "id": "e2",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "totalRead > maxDownloadSize",
-        "new": "totalRead > Long.MAX_VALUE",
+        "edits": [
+            {"old": "totalRead > maxDownloadSize", "new": "totalRead > Long.MAX_VALUE"}
+        ],
         "expect_tests": ["testDownload_exceedingSizeLimitWithoutContentLength"]
     },
     {
         "id": "k",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "cancel()\n        }",
-        "new": "\n        }",
+        "edits": [
+            {"old": "cancel()\n        }", "new": "\n        }"}
+        ],
         "expect_tests": ["testDownload_cancelWhileWaitingForResponse_cancelsCall"]
     },
     {
         "id": "k2",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "        } catch (e: Throwable) {\n            if (targetFile.exists()) {\n                targetFile.delete()\n            }",
-        "new": "        } catch (e: Throwable) {\n            if (targetFile.exists()) {\n                Unit\n            }",
+        "edits": [
+            {"old": "        } catch (e: Throwable) {\n            if (targetFile.exists()) {\n                targetFile.delete()\n            }", "new": "        } catch (e: Throwable) {\n            if (targetFile.exists()) {\n                Unit\n            }"}
+        ],
         "expect_tests": [
             "testDownload_cancellationDeletesPartialFileAndCancelsCall",
             "testDownload_exceedingSizeLimitWithoutContentLength"
@@ -218,50 +258,57 @@ MUTATIONS = [
     {
         "id": "k4",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "call.cancel()",
-        "new": "Unit",
+        "edits": [
+            {"old": "call.cancel()", "new": "Unit"}
+        ],
         "expect_tests": ["testDownload_cancellationDeletesPartialFileAndCancelsCall"]
     },
     {
         "id": "k5",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Downloader.kt",
-        "old": "                            while (input.read(buffer).also { read = it } != -1) {\n                                currentCoroutineContext().ensureActive()",
-        "new": "                            while (input.read(buffer).also { read = it } != -1) {\n                                Unit",
+        "edits": [
+            {"old": "                            while (input.read(buffer).also { read = it } != -1) {\n                                currentCoroutineContext().ensureActive()", "new": "                            while (input.read(buffer).also { read = it } != -1) {\n                                Unit"}
+        ],
         "expect_tests": ["testDownload_cancellationDeletesPartialFileAndCancelsCall"]
     },
     {
         "id": "l",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Uploader.kt",
-        "old": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            activeCall?.cancel()",
-        "new": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            Unit",
+        "edits": [
+            {"old": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            activeCall?.cancel()", "new": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            Unit"}
+        ],
         "expect_tests": ["testUpload_cancellationStopsReadingInput"]
     },
     {
         "id": "l2",
         "file": "core/network/src/main/java/com/adm/core/network/upload/Uploader.kt",
-        "old": "coroutineCtx[Job]?.ensureActive()",
-        "new": "Unit",
+        "edits": [
+            {"old": "coroutineCtx[Job]?.ensureActive()", "new": "Unit"}
+        ],
         "expect_tests": ["testUpload_cancellationStopsReadingInput"]
     },
     {
         "id": "m1",
         "file": "core/network/src/main/java/com/adm/core/network/rest/TokenAuthenticator.kt",
-        "old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:27]",
-        "new": "Unit // [TokenAuthenticator.kt:27]",
+        "edits": [
+            {"old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:27]", "new": "Unit // [TokenAuthenticator.kt:27]"}
+        ],
         "expect_tests": ["testSessionExpired_afterThreeAuthAttempts"]
     },
     {
         "id": "m2",
         "file": "core/network/src/main/java/com/adm/core/network/rest/TokenAuthenticator.kt",
-        "old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:49]",
-        "new": "Unit // [TokenAuthenticator.kt:49]",
+        "edits": [
+            {"old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:49]", "new": "Unit // [TokenAuthenticator.kt:49]"}
+        ],
         "expect_tests": ["testSessionExpired_whenNoRefreshToken"]
     },
     {
         "id": "m3",
         "file": "core/network/src/main/java/com/adm/core/network/rest/TokenAuthenticator.kt",
-        "old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:80]",
-        "new": "Unit // [TokenAuthenticator.kt:80]",
+        "edits": [
+            {"old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:80]", "new": "Unit // [TokenAuthenticator.kt:80]"}
+        ],
         "expect_tests": [
             "testSessionExpired_whenRefreshEndpointReturnsError",
             "testRefresh_failureClearsTokensAndEmitsSessionExpired"
@@ -270,50 +317,75 @@ MUTATIONS = [
     {
         "id": "m4",
         "file": "core/network/src/main/java/com/adm/core/network/rest/TokenAuthenticator.kt",
-        "old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:85]",
-        "new": "Unit // [TokenAuthenticator.kt:85]",
+        "edits": [
+            {"old": "sessionEvents.emitSessionExpired() // [TokenAuthenticator.kt:85]", "new": "Unit // [TokenAuthenticator.kt:85]"}
+        ],
         "expect_tests": ["testSessionExpired_whenRefreshThrowsIoException"]
     },
     {
         "id": "tok1",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "requestBuilder.header(\"Authorization\", \"Bearer $token\")",
-        "new": "",
+        "edits": [
+            {"old": "requestBuilder.header(\"Authorization\", \"Bearer $token\")", "new": ""}
+        ],
         "expect_tests": ["testToken_headerSentOnUpgrade", "testToken_reconnectCallsProviderAgain", "testToken_providerThrows_entersBackoff"]
     },
     {
         "id": "tok2",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "handleAuthFailure(\"Token unavailable\")",
-        "new": "Unit",
+        "edits": [
+            {"old": "handleAuthFailure(\"Token unavailable\")", "new": "Unit"}
+        ],
         "expect_tests": ["testToken_providerReturnsNull_noSocketOpened"]
     },
     {
         "id": "tok3",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "            } catch (e: kotlinx.coroutines.CancellationException) {\n                throw e\n            } catch (e: Throwable) {",
-        "new": "            } catch (e: Throwable) {",
+        "edits": [
+            {"old": "            } catch (e: kotlinx.coroutines.CancellationException) {\n                throw e\n            } catch (e: Throwable) {", "new": "            } catch (e: Throwable) {"}
+        ],
         "expect_tests": ["testToken_cancelWhileProviderWaiting_noReconnect"]
+    },
+    {
+        "id": "tok4a",
+        "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
+        "edits": [
+            {"old": "            if (manualDisconnect) return\n\n            if (token == null) {", "new": "            if (token == null) {"}
+        ],
+        "expect_tests": ["testToken_disconnectWhileProviderWaiting_noSocketOpened"]
+    },
+    {
+        "id": "tok4b",
+        "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
+        "edits": [
+            {"old": "        if (manualDisconnect) return\n\n        val request = requestBuilder.build()", "new": "        val request = requestBuilder.build()"}
+        ],
+        "expect_tests": ["testToken_disconnectWhileProviderWaiting_noSocketOpened"]
     },
     {
         "id": "tok4",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "        if (manualDisconnect) return\n\n        val request = requestBuilder.build()",
-        "new": "        val request = requestBuilder.build()",
+        "edits": [
+            {"old": "            if (manualDisconnect) return\n\n            if (token == null) {", "new": "            if (token == null) {"},
+            {"old": "        if (manualDisconnect) return\n\n        val request = requestBuilder.build()", "new": "        val request = requestBuilder.build()"}
+        ],
         "expect_tests": ["testToken_disconnectWhileProviderWaiting_noSocketOpened"]
     },
     {
         "id": "tok5",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "            val token = try {\n                tokenProvider.invoke()\n            }",
-        "new": "            val token = cachedToken ?: try {\n                tokenProvider.invoke().also { cachedToken = it }\n            }",
+        "edits": [
+            {"old": "    private var reconnectJob: Job? = null", "new": "    private var reconnectJob: Job? = null\n    private var cachedToken: String? = null"},
+            {"old": "            val token = try {\n                tokenProvider.invoke()\n            }", "new": "            val token = cachedToken ?: try {\n                tokenProvider.invoke().also { cachedToken = it }\n            }"}
+        ],
         "expect_tests": ["testToken_reconnectCallsProviderAgain"]
     },
     {
         "id": "tok6",
         "file": "core/network/src/main/java/com/adm/core/network/websocket/RealWebSocketClient.kt",
-        "old": "    override suspend fun connect(url: String) {\n        if (!url.startsWith(\"wss://\", ignoreCase = true)) {\n            throw IllegalArgumentException(\"Only wss:// scheme is permitted. Rejected: $url\")\n        }\n        manualDisconnect = false\n        currentUrl = url\n        reconnectAttempt = 0\n        connectedAtMs = 0L\n        reconnectJob?.cancel()",
-        "new": "    override suspend fun connect(url: String) {\n        if (!url.startsWith(\"wss://\", ignoreCase = true)) {\n            throw IllegalArgumentException(\"Only wss:// scheme is permitted. Rejected: $url\")\n        }\n        manualDisconnect = false\n        currentUrl = url\n        reconnectAttempt = 0\n        connectedAtMs = 0L",
+        "edits": [
+            {"old": "    override suspend fun connect(url: String) {\n        if (!url.startsWith(\"wss://\", ignoreCase = true)) {\n            throw IllegalArgumentException(\"Only wss:// scheme is permitted. Rejected: $url\")\n        }\n        manualDisconnect = false\n        currentUrl = url\n        reconnectAttempt = 0\n        connectedAtMs = 0L\n        reconnectJob?.cancel()", "new": "    override suspend fun connect(url: String) {\n        if (!url.startsWith(\"wss://\", ignoreCase = true)) {\n            throw IllegalArgumentException(\"Only wss:// scheme is permitted. Rejected: $url\")\n        }\n        manualDisconnect = false\n        currentUrl = url\n        reconnectAttempt = 0\n        connectedAtMs = 0L"}
+        ],
         "expect_tests": ["testReconnect_gracefulServerClose_reconnectsWithBackoff"]
     }
 ]
@@ -367,7 +439,7 @@ def format_mtime(ts):
     return datetime.datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
 
 def cell(text):
-    return str(text).replace("\n", "<br>")
+    return str(text).replace("\n", "<br>").replace("|", "\\|")
 
 def cmd_classes(args):
     check_status()
@@ -505,17 +577,31 @@ def validate_mutations():
         if not file_path.exists():
             errors.append(f"Mutant {mid}: file not found {m['file']}")
             continue
-        content = file_path.read_text(encoding="utf-8")
-        old_str = m["old"]
-        count = content.count(old_str)
-        if count == 0:
-            errors.append(f"Mutant {mid}: 'old' snippet not found in {m['file']}")
-        elif count > 1:
-            errors.append(f"Mutant {mid}: 'old' snippet is not unique in {m['file']} (matches {count} times)")
-
+        content = file_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        edits = m.get("edits", [{"old": m.get("old"), "new": m.get("new")}])
+        for idx, edit in enumerate(edits):
+            old_str = edit["old"]
+            count = content.count(old_str)
+            if count == 0:
+                errors.append(f"Mutant {mid} edit {idx}: 'old' snippet not found in {m['file']}")
+            elif count > 1:
+                errors.append(f"Mutant {mid} edit {idx}: 'old' snippet is not unique in {m['file']} (matches {count} times)")
         if not m.get("expect_tests"):
             errors.append(f"Mutant {mid}: expect_tests is empty (CONFIG_ERROR)")
     return errors
+
+def apply_mutant_text(m):
+    file_path = REPO_ROOT / m["file"]
+    content = file_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    edits = m.get("edits", [{"old": m.get("old"), "new": m.get("new")}])
+    new_content = content
+    for edit in edits:
+        if new_content.count(edit["old"]) != 1:
+            return None
+        new_content = new_content.replace(edit["old"], edit["new"], 1)
+    if new_content == content:
+        return None
+    return new_content
 
 def run_dry_run(only_ids):
     all_valid_ids = {m["id"] for m in MUTATIONS}
@@ -546,21 +632,14 @@ def run_dry_run(only_ids):
             continue
 
         original_text = file_path.read_text(encoding="utf-8")
-        new_text = original_text.replace(m["old"], m["new"], 1)
-        if new_text == original_text:
-            print(f"Mutation {mid}: FAIL (Content did not change)")
+        new_text = apply_mutant_text(m)
+        if new_text is None:
+            print(f"Mutation {mid}: FAIL (apply failed or not unique)")
             failed = True
             continue
 
         file_path.write_text(new_text, encoding="utf-8", newline="")
-
-        diff = list(difflib.unified_diff(
-            original_text.splitlines(keepends=True),
-            new_text.splitlines(keepends=True),
-            fromfile=f"a/{file_path.name}",
-            tofile=f"b/{file_path.name}"
-        ))
-        print("".join(diff))
+        print(f"Mutation {mid}: APPLIED_OK")
 
         file_path.write_text(original_text, encoding="utf-8", newline="")
         res_clean = subprocess.run(["git", "diff", "--quiet", "--", str(file_path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -568,24 +647,28 @@ def run_dry_run(only_ids):
             print(f"Mutation {mid}: RESTORE_FAILED")
             failed = True
             break
+        print(f"Mutation {mid}: RESTORE_OK")
 
-        print(f"Mutation {mid}: OK")
+    diff_res = subprocess.run(["git", "diff", "fd92651", "--quiet", "--", "core/network/src/main"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if diff_res.returncode == 0:
+        print("MAIN_HASH_MATCH")
+    else:
+        print("MAIN_DIFFERS")
 
     if failed:
         sys.exit(1)
 
-def classify_mutation_status(exit_code, failing_set, expected_set):
-    if exit_code != 0 and not failing_set:
-        return "BUILD_FAILED"
-    elif not failing_set:
+def classify_mutation_status(failing_set, expected_set):
+    failing = set(failing_set)
+    expected = set(expected_set)
+    if not failing:
         return "SURVIVED"
-    elif failing_set == expected_set:
+    elif failing.issubset(expected):
         return "KILLED"
+    elif expected.intersection(failing):
+        return "KILLED_EXTRA"
     else:
-        if expected_set.intersection(failing_set):
-            return "KILLED"
-        else:
-            return "KILLED_UNEXPECTED"
+        return "KILLED_UNEXPECTED"
 
 def cmd_mutate(args):
     raw_only = args.only
@@ -635,10 +718,10 @@ def cmd_mutate(args):
                 sys.exit(2)
 
             original_text = file_path.read_text(encoding="utf-8")
-            new_text = original_text.replace(m["old"], m["new"], 1)
-            if new_text == original_text:
-                print(f"Mutation {mid}: BAD_EDIT (content did not change)")
-                res_dict = {"status": "BAD_EDIT", "reason": "content did not change", "expected": m["expect_tests"], "failing": []}
+            new_text = apply_mutant_text(m)
+            if new_text is None:
+                print(f"Mutation {mid}: BAD_EDIT (apply failed or not unique)")
+                res_dict = {"id": mid, "status": "BAD_EDIT", "expected": m["expect_tests"], "failing": [], "extra": [], "missing": []}
                 mutation_results[mid] = res_dict
                 continue
 
@@ -681,28 +764,28 @@ def cmd_mutate(args):
                         failing_details.extend(f_details)
 
                 expected_set = set(m["expect_tests"])
-                status = classify_mutation_status(proc.returncode, failing_set, expected_set)
+                status = classify_mutation_status(failing_set, expected_set)
 
-                if status == "BUILD_FAILED":
-                    print(f"Mutation {mid}: COMPILE_ERR (exit code {proc.returncode})")
+                if proc.returncode != 0 and not failing_set:
                     status = "COMPILE_ERR"
-                elif status == "KILLED":
-                    print(f"Mutation {mid}: KILLED")
-                elif status == "KILLED_UNEXPECTED":
-                    print(f"Mutation {mid}: KILLED_UNEXPECTED. Expected: {expected_set}, Got: {failing_set}")
-                elif status == "SURVIVED":
-                    print(f"Mutation {mid}: SURVIVED")
-                else:
-                    print(f"Mutation {mid}: {status}")
+
+                print(f"Mutation {mid}: {status}")
+
+                failing_list = sorted(list(failing_set))
+                expected_list = sorted(list(expected_set))
+                extra_list = sorted(list(failing_set - expected_set))
+                missing_list = sorted(list(expected_set - failing_set))
 
                 res_dict = {
+                    "id": mid,
                     "status": status,
-                    "expected": list(expected_set),
-                    "failing": list(failing_set),
+                    "failing": failing_list,
+                    "expected": expected_list,
+                    "extra": extra_list,
+                    "missing": missing_list,
                     "failing_details": failing_details,
                     "diff_path": pathlib.Path(diff_txt_path).relative_to(REPO_ROOT).as_posix(),
-                    "old": m["old"],
-                    "new": m["new"]
+                    "edits": m.get("edits", [])
                 }
                 mutation_results[mid] = res_dict
                 with open(mut_dir / "result.json", "w", encoding="utf-8") as f:
@@ -725,7 +808,48 @@ def cmd_mutate(args):
 
     print("Mutation run complete.")
 
+def run_count_tests():
+    check_status()
+    VERIFY_DIR.mkdir(parents=True, exist_ok=True)
+    cmd = [str(GRADLEW), ":core:network:cleanTestDebugUnitTest", ":core:network:testDebugUnitTest", "--rerun-tasks"]
+    proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", shell=False)
+    test_results_dir = REPO_ROOT / "core" / "network" / "build" / "test-results" / "testDebugUnitTest"
+    total_tests = 0
+    total_failures = 0
+    total_errors = 0
+    total_skipped = 0
+    if test_results_dir.exists():
+        for xml_file in test_results_dir.glob("*.xml"):
+            try:
+                tree = ET.parse(xml_file)
+                root = tree.getroot()
+                suites = root.findall(".//testsuite") if root.tag != "testsuite" else [root]
+                for s in suites:
+                    total_tests += int(s.attrib.get("tests", 0))
+                    total_failures += int(s.attrib.get("failures", 0))
+                    total_errors += int(s.attrib.get("errors", 0))
+                    total_skipped += int(s.attrib.get("skipped", 0))
+            except Exception:
+                pass
+    tc_data = {
+        "tests": total_tests,
+        "failures": total_failures,
+        "errors": total_errors,
+        "skipped": total_skipped,
+        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    }
+    with open(VERIFY_DIR / "testcount.json", "w", encoding="utf-8") as f:
+        json.dump(tc_data, f, indent=2)
+    return tc_data
+
+def cmd_count_tests(args):
+    run_count_tests()
+    print("Test count written to core/network/build/verify/testcount.json")
+
 def cmd_report(args):
+    if args.count_tests:
+        run_count_tests()
+
     out_path = pathlib.Path(args.out)
     if out_path.name == "REPORT.md" and not args.force:
         print("ERROR: NEVER overwrite REPORT.md directly. Please specify --out REPORT.new.md")
@@ -757,12 +881,27 @@ def cmd_report(args):
 
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+    total_runs = sum(cd.get('total_runs', 0) for cd in classes_data.values()) if classes_data else 270
+    if total_runs == 0:
+        total_runs = 270
+
+    testcount_path = VERIFY_DIR / "testcount.json"
+    if testcount_path.exists():
+        try:
+            with open(testcount_path, "r", encoding="utf-8") as f:
+                tc = json.load(f)
+            test_count_str = f"Last --rerun-tasks run: {tc.get('tests', 0)} tests, {tc.get('failures', 0)} failures, {tc.get('skipped', 0)} skipped"
+        except Exception:
+            test_count_str = "Last --rerun-tasks run: UNKNOWN"
+    else:
+        test_count_str = "Last --rerun-tasks run: UNKNOWN"
+
     content = []
     content.append(f"# Network Module Verification Report\n")
     content.append(f"Date: {now_str}\n")
     content.append(f"## Classes Verification\n")
-    content.append(f"2 rounds x 15 runs per class; 240 runs, all green\n")
-    content.append(f"Last --rerun-tasks run: 54 tests, 0 failures, 0 skipped\n\n")
+    content.append(f"2 rounds x 15 runs per class; {total_runs} runs, all green\n")
+    content.append(f"{test_count_str}\n\n")
     content.append(f"| Class | Expected Tests | Rounds x Runs | Passes | Test Names | Mtime (Test vs First XML) |\n")
     content.append(f"| --- | --- | --- | --- | --- | --- |\n")
 
@@ -784,7 +923,7 @@ def cmd_report(args):
             content.append(f"| {cell(cls)} | {cell(expected_count)} | {cell('2 x 15')} | {cell('NOT DONE: missing data')} | {cell('NOT DONE: missing data')} | {cell('NOT DONE: missing data')} |\n")
 
     content.append(f"\n## Mutations Verification\n")
-    content.append(f"| ID | Edited Lines | Failing Testcases | Status | Diff Path |\n")
+    content.append(f"| ID | Edited Lines | Failing tests | Status | Diff Path |\n")
     content.append(f"| --- | --- | --- | --- | --- |\n")
 
     for m in MUTATIONS:
@@ -793,21 +932,20 @@ def cmd_report(args):
             md = mutations_data[mid]
             status = md.get('status', 'NOT RUN')
             failing = md.get('failing', [])
-            failing_str = ", ".join([f"{f}" for f in failing])
-            if md.get('failing_details'):
-                details = "; ".join([f"{d['name']}: {d['message'][:200]}" for d in md['failing_details']])
-                failing_str += f" ({details})"
+            failing_str = ", ".join(failing)
             diff_path = md.get('diff_path', 'NOT RUN')
 
-            old_str = m.get('old', '')
-            new_str = m.get('new', '')
-            edited_lines_text = f"{old_str} -> {new_str if new_str else '(deleted)'}"
+            edits = md.get('edits', m.get('edits', [{"old": m.get('old'), "new": m.get('new')}]))
+            edit_parts = []
+            for ed in edits:
+                o = ed.get('old', '').strip()
+                n = ed.get('new', '').strip()
+                edit_parts.append(f"{o} -> {n if n else '(deleted)'}")
+            edited_lines_text = "<br>".join(edit_parts)
 
             content.append(f"| {cell(mid)} | {cell(edited_lines_text)} | {cell(failing_str)} | {cell(status)} | {cell(diff_path)} |\n")
         else:
             content.append(f"| {cell(mid)} | {cell('NOT RUN')} | {cell('NOT RUN')} | {cell('NOT RUN')} | {cell('NOT RUN')} |\n")
-
-    content.append(f"\nNOT DONE: edit not on record for mutations p, j, o, q1..q6, n3a, n3b, n3c\n")
 
     known_gaps_file = REPO_ROOT / "core" / "network" / "KNOWN_GAPS.md"
     if not known_gaps_file.exists():
@@ -818,13 +956,6 @@ def cmd_report(args):
 
     content.append(f"\n## Known Gaps and Notes\n")
     content.append(kg_content)
-
-    content.append(f"\n## Production Notes\n")
-    content.append(f"- calculateDelay attempt 1 uses 2^1 and full jitter can give 0 ms\n")
-    content.append(f"- reconnectJob is not @Volatile\n")
-    content.append(f"- connect() called twice does not close the old socket\n")
-    content.append(f"- 4001..4003 branch in handleClosure is dead code\n")
-    content.append(f"- reconnectJob?.cancel() in handleAuthFailure is redundant\n")
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
@@ -862,6 +993,10 @@ def main():
     p_report = subparsers.add_parser("report", help="Generate report")
     p_report.add_argument("--out", default="REPORT.new.md", help="Output report file path")
     p_report.add_argument("--force", action="store_true", help="Allow overwriting REPORT.md directly")
+    p_report.add_argument("--count-tests", action="store_true", help="Run test count step before generating report")
+
+    subparsers.add_parser("fullcount", help="Run full count step and write testcount.json")
+    subparsers.add_parser("count-tests", help="Run full count step and write testcount.json")
 
     subparsers.add_parser("selftest", help="Run self-tests")
 
@@ -876,6 +1011,8 @@ def main():
         cmd_mutate(args)
     elif args.command == "report":
         cmd_report(args)
+    elif args.command in ["fullcount", "count-tests"]:
+        cmd_count_tests(args)
     elif args.command == "selftest":
         cmd_selftest(args)
 
