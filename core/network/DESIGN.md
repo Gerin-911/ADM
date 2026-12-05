@@ -7,8 +7,9 @@
 - Các mã đóng 4001..4003 được xử lý trong `onClosing`/`onClosed`; nhánh 4001..4003 trong `handleClosure()` là dead code (xem `KNOWN_GAPS.md`).
 
 ## 2. Quyết định cần chủ dự án
-- Thống nhất cơ chế truyền Token cho WebSocket server: qua Header `Authorization: Bearer <token>` trong HTTP Upgrade request, qua Query parameter `?token=<access_token>`, hay qua First Message Handshake Packet.
-- Hiện tại `RealWebSocketClient` khởi tạo `Request.Builder().url(okHttpUrl).build()` mà chưa tự động chèn header `Authorization` hay query parameter `token` vào Request (trừ khi dùng `tokenProvider`).
+- Cơ chế truyền Token cho WebSocket hiện cài đặt trong client: header `Authorization: Bearer <token>` trên HTTP Upgrade request, lấy từ `tokenProvider` ở mỗi lần kết nối (xem §8). Query parameter `?token=<access_token>` và First Message Handshake Packet KHÔNG được hỗ trợ. Server (Ktor) chưa xây (xem `KNOWN_GAPS.md`), nên cơ chế này cần được xác nhận khi xây server.
+- Khi `tokenProvider` không được cấu hình, client không chèn header `Authorization` hay query parameter `token` vào Request.
+- Bốn điểm còn chờ chủ dự án quyết nằm ở `PROTOCOL.md` mục 11: đường refresh token cho WebSocket và hợp đồng của `TokenStore.getAccessToken()`; đảm bảo thứ tự sự kiện trên production; reconnect khi lỗi TLS hoặc pinning; xử lý token chứa ký tự không hợp lệ cho header.
 
 ## 3. Quyết định đã chốt
 - Server: Chọn Kotlin + Ktor cho server.
@@ -37,7 +38,7 @@
 ## 8. WebSocket auth bằng tokenProvider
 - Header `Authorization: Bearer` lấy từ `tokenProvider` ở MỖI lần kết nối/reconnect, không cache.
 - `tokenProvider` là null -> không gửi header.
-- `tokenProvider` trả về null -> `Failed` + `SessionExpired`, không reconnect.
+- `tokenProvider` trả về null -> `WsState.Failed("Token unavailable")` + `WsEvent.SessionExpired`, không reconnect. Chuỗi `reason` lấy từ code (`handleAuthFailure("Token unavailable")`); test hiện chỉ kiểm có `Failed` và `reason` không chứa token, không kiểm chuỗi chính xác.
 - `tokenProvider` ném lỗi -> chuyển sang đường backoff (`handleClosure` với mã 1006).
 - `CancellationException` được ném lại.
 - `disconnect()` trong lúc `tokenProvider` đang chờ sẽ không mở socket (`manualDisconnect` kiểm tra).
