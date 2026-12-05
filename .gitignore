@@ -17,3 +17,6 @@ local.properties
 /.idea/deviceManager.xml
 __pycache__/
 build/
+
+# Bản nháp báo cáo, không theo dõi
+core/network/REPORT.new.md
